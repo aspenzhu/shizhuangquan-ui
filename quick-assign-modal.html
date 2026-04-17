@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>快速指派</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;font-size:13px;color:#1a1f2e;background:#e8ebf2;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:32px 24px;}
+:root{
+  --blue:#3a7bd5;--blue-bg:#eef4ff;--blue-mid:#a8cdf5;
+  --green:#2e9e52;--green-bg:#edfbf0;--green-mid:#96dca8;
+  --red:#d94040;--red-bg:#fff0f0;
+  --amber-bg:#fffbea;
+  --purple-bg:#f0eeff;
+  --line:#e4e8f0;--line2:#eef0f6;
+  --bg2:#f9fafb;--bg3:#f0f2f7;
+  --t2:#5a6480;--t3:#9aa3be;--t4:#b8bece;
+  --r:6px;--r2:8px;
+}
+
+/* ── 弹窗外壳 ── */
+.modal {
+  width: 480px;
+  background: #fff;
+  border-radius: 12px;
+  border: 0.5px solid var(--line);
+  box-shadow: 0 8px 32px rgba(0,0,0,.13);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── 标题栏 ── */
+.mhdr {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.mtitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1f2e;
+}
+.mclose {
+  border: none;
+  background: transparent;
+  color: var(--t3);
+  font-size: 20px;
+  font-weight: 300;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+  transition: color .13s;
+}
+.mclose:hover { color: #1a1f2e; }
+
+/* ── 节点列表区 ── */
+.node-section { padding: 18px 24px 0; }
+.sec-lbl {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1a1f2e;
+  margin-bottom: 10px;
+}
+.node-list {
+  border: 0.5px solid var(--line2);
+  border-radius: var(--r2);
+  overflow: hidden;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.node-list::-webkit-scrollbar { width: 3px; }
+.node-list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 2px; }
+
+/* ── 节点行 ── */
+.ni {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 0.5px solid var(--line2);
+  cursor: pointer;
+  transition: background .12s;
+}
+.ni:last-child { border-bottom: none; }
+.ni:hover { background: var(--bg2); }
+.ni.selected { background: var(--blue-bg); }
+
+/* 复选框 */
+.ni-chk {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all .13s;
+}
+.ni.selected .ni-chk {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.ni.selected .ni-chk::after {
+  content: '✓';
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* 节点名称 */
+.ni-name {
+  flex: 1;
+  font-size: 13px;
+  color: #1a1f2e;
+  font-weight: 500;
+}
+
+/* 节点类型标签 */
+.nt {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.nt-exec    { background: var(--blue-bg);   color: #0C447C; }
+.nt-review  { background: var(--purple-bg); color: #3C3489; }
+.nt-data    { background: var(--green-bg);  color: #085041; }
+.nt-biz     { background: var(--amber-bg);  color: #633806; }
+
+/* 指派人展示 */
+.ni-person {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex-shrink: 0;
+  min-width: 90px;
+}
+.p-origin {
+  font-size: 11px;
+  color: var(--t4);
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+.p-new {
+  font-size: 11px;
+  color: var(--green);
+  font-weight: 500;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.p-new::before { content: '→'; font-size: 10px; }
+.p-current { font-size: 11px; color: var(--t2); white-space: nowrap; }
+.p-empty   { font-size: 11px; color: var(--red); white-space: nowrap; }
+
+/* ── 指派给区域 ── */
+.assign-section { padding: 16px 24px 0; }
+.assign-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.assign-lbl {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1a1f2e;
+  flex-shrink: 0;
+}
+.assign-sel {
+  flex: 1;
+  height: 36px;
+  padding: 0 30px 0 11px;
+  border: 0.5px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--bg2);
+  font-size: 13px;
+  color: #1a1f2e;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239aa3be' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  transition: border .13s;
+}
+.assign-sel:focus { outline: none; border-color: var(--blue); }
+
+/* 应用按钮 */
+.apply-btn {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: var(--r2);
+  border: 0.5px solid var(--blue-mid);
+  background: var(--blue-bg);
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: all .13s;
+}
+.apply-btn:hover { background: var(--blue-mid); color: #042C53; }
+.apply-btn:disabled { opacity: .38; cursor: not-allowed; }
+
+/* ── 底部按钮栏 ── */
+.mfoot {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 18px 24px;
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+}
+.btn-cancel {
+  height: 44px;
+  padding: 0 28px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--t2);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all .13s;
+}
+.btn-cancel:hover { border-color: var(--blue); color: var(--blue); }
+.btn-ok {
+  height: 44px;
+  padding: 0 28px;
+  border-radius: 8px;
+  border: none;
+  background: var(--blue);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .13s;
+}
+.btn-ok:hover { background: #2d6bbf; }
+.btn-ok:disabled { background: var(--t4); cursor: not-allowed; }
+
+/* ── Toast 提示 ── */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(20,20,20,.88);
+  color: #fff;
+  padding: 7px 18px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity .18s;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 999;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="modal">
+
+  <!-- 标题栏 -->
+  <div class="mhdr">
+    <span class="mtitle">快速指派</span>
+    <button class="mclose" onclick="closeModal()">✕</button>
+  </div>
+
+  <!-- 节点列表 -->
+  <div class="node-section">
+    <div class="sec-lbl">选择节点</div>
+    <div class="node-list">
+
+      <div class="ni" data-name="面料选定" data-origin="" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">面料选定</span>
+        <span class="nt nt-exec">执行</span>
+        <div class="ni-person"><span class="p-empty">未指派</span></div>
+      </div>
+
+      <div class="ni" data-name="款式图输出" data-origin="李总监" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">款式图输出</span>
+        <span class="nt nt-review">审批</span>
+        <div class="ni-person"><span class="p-current">李总监</span></div>
+      </div>
+
+      <div class="ni" data-name="初版样评审" data-origin="陈晨" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">初版样评审</span>
+        <span class="nt nt-exec">执行</span>
+        <div class="ni-person"><span class="p-current">陈晨</span></div>
+      </div>
+
+      <div class="ni" data-name="设计评审" data-origin="" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">设计评审</span>
+        <span class="nt nt-review">审批</span>
+        <div class="ni-person"><span class="p-empty">未指派</span></div>
+      </div>
+
+      <div class="ni" data-name="产前样确认" data-origin="张采购" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">产前样确认</span>
+        <span class="nt nt-exec">执行</span>
+        <div class="ni-person"><span class="p-current">张采购</span></div>
+      </div>
+
+      <div class="ni" data-name="面料采购" data-origin="张采购" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">面料采购</span>
+        <span class="nt nt-exec">执行</span>
+        <div class="ni-person"><span class="p-current">张采购</span></div>
+      </div>
+
+      <div class="ni" data-name="用料数据" data-origin="" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">用料数据</span>
+        <span class="nt nt-data">数据录入</span>
+        <div class="ni-person"><span class="p-empty">未指派</span></div>
+      </div>
+
+      <div class="ni" data-name="打样状态" data-origin="版房师傅" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">打样状态</span>
+        <span class="nt nt-biz">业务状态</span>
+        <div class="ni-person"><span class="p-current">版房师傅</span></div>
+      </div>
+
+      <div class="ni" data-name="款式样制作" data-origin="" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">款式样制作</span>
+        <span class="nt nt-exec">执行</span>
+        <div class="ni-person"><span class="p-empty">未指派</span></div>
+      </div>
+
+      <div class="ni" data-name="设计方案审批" data-origin="李总监" onclick="toggleNode(this)">
+        <div class="ni-chk"></div>
+        <span class="ni-name">设计方案审批</span>
+        <span class="nt nt-review">审批</span>
+        <div class="ni-person"><span class="p-current">李总监</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 指派给 -->
+  <div class="assign-section">
+    <div class="assign-row">
+      <span class="assign-lbl">指派给</span>
+      <select class="assign-sel" id="assign-sel" onchange="updateBtn()">
+        <option value="">请选择人员或用户组</option>
+        <option>陈晨</option>
+        <option>李总监</option>
+        <option>张采购</option>
+        <option>版房师傅</option>
+        <option>样衣师</option>
+        <option>品控专员</option>
+        <option>评审委员会</option>
+        <option>面料组</option>
+        <option>车缝组</option>
+      </select>
+      <button class="apply-btn" id="apply-btn" onclick="doApply()" disabled>应用</button>
+    </div>
+  </div>
+
+  <!-- 底部按钮 -->
+  <div class="mfoot">
+    <button class="btn-cancel" onclick="closeModal()">取 消</button>
+    <button class="btn-ok" id="confirm-btn" onclick="doConfirm()" disabled>确认指派</button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // 待提交的变更记录：{ 节点名: 新指派人 }
+  var pending = {};
+
+  // 切换节点选中状态
+  function toggleNode(ni) {
+    ni.classList.toggle('selected');
+    updateBtn();
+  }
+
+  // 同步「应用」按钮可用状态：需同时勾选节点 + 选择人员
+  function updateBtn() {
+    var hasSel = document.querySelectorAll('.ni.selected').length > 0;
+    var hasPerson = document.getElementById('assign-sel').value !== '';
+    document.getElementById('apply-btn').disabled = !(hasSel && hasPerson);
+  }
+
+  // 应用：将选中节点的指派人更新为预览态（未真正提交）
+  function doApply() {
+    var person = document.getElementById('assign-sel').value;
+    if (!person) return;
+
+    document.querySelectorAll('.ni.selected').forEach(function(ni) {
+      var name   = ni.dataset.name;
+      var origin = ni.dataset.origin;
+      pending[name] = person;
+
+      var box = ni.querySelector('.ni-person');
+      if (origin) {
+        // 有原指派：划线旧值 + 绿色新值
+        box.innerHTML =
+          '<span class="p-origin">' + origin + '</span>' +
+          '<span class="p-new">' + person + '</span>';
+      } else {
+        // 未指派：直接显示新值
+        box.innerHTML = '<span class="p-new">' + person + '</span>';
+      }
+      ni.classList.remove('selected');
+    });
+
+    // 重置选择器，等待下一批
+    document.getElementById('assign-sel').value = '';
+    document.getElementById('apply-btn').disabled = true;
+    document.getElementById('confirm-btn').disabled = false;
+    showToast('已应用，可继续勾选其他节点');
+  }
+
+  // 确认指派：将 pending 中的变更正式写入，更新 data-origin
+  function doConfirm() {
+    if (!Object.keys(pending).length) return;
+
+    Object.keys(pending).forEach(function(name) {
+      var ni = document.querySelector('.ni[data-name="' + name + '"]');
+      if (ni) {
+        ni.dataset.origin = pending[name];
+        ni.querySelector('.ni-person').innerHTML =
+          '<span class="p-current">' + pending[name] + '</span>';
+      }
+    });
+
+    var count = Object.keys(pending).length;
+    pending = {};
+    document.getElementById('confirm-btn').disabled = true;
+    showToast('已成功指派 ' + count + ' 个节点');
+  }
+
+  function closeModal() {
+    showToast('关闭弹窗');
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function() { t.classList.remove('show'); }, 2000);
+  }
+</script>
+
+</body>
+</html>
